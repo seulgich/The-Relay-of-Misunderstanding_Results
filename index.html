@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오해의 릴레이</title><meta name="claude:search" content="A read-only archive of drawing relays, shown as an old black-and-white Macintosh desktop with numbered folders. Open a folder to follow a relay from a hidden photograph through machine-written drawing instructions and family drawings, ending with the revealed photograph. Switch between English and Korean.">
+<!--
+  Deviation from Deviation / The Relay of Misunderstanding — the results, as a desktop.
+  Every finished relay is a folder on the desktop. Opening it shows the relay in order:
+  the photograph, the machine's reading, a drawing, the machine's reading, … and a sealed next relay.
+  Reads results/index.json and results/<id>/result.json, so this file + the results folder can be put on any static host.
+-->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#000;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Crect width='4' height='4' fill='%23fff'/%3E%3Crect x='0' y='0' width='1' height='1'/%3E%3Crect x='2' y='2' width='1' height='1'/%3E%3C/svg%3E") 0 0/4px 4px}
+html[lang=en] body{font-family:"SF Mono",Menlo,Monaco,monospace}
+.mono{font-family:"SF Mono",Menlo,Monaco,monospace}
+button{font:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer}
+
+/* top bar */
+#sys{position:fixed;top:0;left:0;right:0;height:30px;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#fff;border-bottom:2px solid #000}
+#infoBtn.on{background:#000;color:#fff;padding:2px 6px}
+
+/* desktop: folders straight on the desk, in a column on the right like an old Mac */
+#desk{position:fixed;top:52px;right:20px;bottom:20px;left:20px;display:flex;flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-start;gap:16px 6px}
+.ic{width:120px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px;cursor:pointer}
+.ic .g{width:64px;height:50px;display:flex;align-items:flex-end;justify-content:center}
+.ic .name{background:#fff;padding:1px 5px}
+.ic.sel .name,.ic:focus .name{background:#000;color:#fff}
+.ic.sel .g,.ic:focus .g{filter:invert(1)}
+.ic.locked{cursor:default}
+.folder{width:64px;height:50px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 25' shape-rendering='crispEdges'%3E%3Cpath d='M1 3h10l2 2h18v19H1z' fill='%23fff' stroke='%23000' stroke-width='1.2'/%3E%3Cpath d='M1 8h30' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E")}
+.lock{width:40px;height:50px;background:#fff;border:1px solid #000;box-shadow:2px 2px 0 #000;position:relative}
+.lock::after{content:'';position:absolute;inset:0;margin:auto;width:16px;height:18px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 9' shape-rendering='crispEdges'%3E%3Crect x='0' y='4' width='8' height='5' fill='%23fff' stroke='%23000' stroke-width='1'/%3E%3Cpath d='M2 4V2h4v2' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E")}
+.empty{background:#fff;border:1.5px solid #000;padding:8px 14px;align-self:center;margin:auto}
+
+/* windows */
+.win{background:#fff;border:2px solid #000;box-shadow:4px 4px 0 #000;color:#000}
+.bar{position:relative;background:#000;color:#fff;margin:3px;text-align:center;padding:7px 100px;font-size:20px;letter-spacing:.04em;min-height:36px}
+.bar .nav{position:absolute;left:0;top:0;bottom:0;display:flex}
+.bar .nav button{width:44px;border-right:1px solid #fff;background:no-repeat center/14px}
+.bar .nav button:disabled{opacity:.3;cursor:default}
+.bar .nav .pv{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges' fill='%23fff'%3E%3Crect x='5' y='0' width='1' height='9'/%3E%3Crect x='4' y='1' width='1' height='7'/%3E%3Crect x='3' y='2' width='1' height='5'/%3E%3Crect x='2' y='3' width='1' height='3'/%3E%3Crect x='1' y='4' width='1' height='1'/%3E%3C/svg%3E")}
+.bar .nav .nx{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges' fill='%23fff'%3E%3Crect x='3' y='0' width='1' height='9'/%3E%3Crect x='4' y='1' width='1' height='7'/%3E%3Crect x='5' y='2' width='1' height='5'/%3E%3Crect x='6' y='3' width='1' height='3'/%3E%3Crect x='7' y='4' width='1' height='1'/%3E%3C/svg%3E")}
+.bar .x{position:absolute;right:0;top:0;bottom:0;width:44px;border-left:1px solid #fff;background:no-repeat center/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 1.5L14.5 14.5M14.5 1.5L1.5 14.5' stroke='%23fff' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E")}
+.bar .nav button:not(:disabled):hover,.bar .x:hover,.bar .nav button:not(:disabled):active,.bar .x:active{background-color:#000;filter:invert(1)}
+
+/* an open relay */
+#folder{position:fixed;top:44px;left:22px;right:22px;bottom:16px;z-index:10;display:none;flex-direction:column}
+#folder.on{display:flex}
+.info{display:flex;justify-content:space-between;align-items:baseline;padding:5px 10px;border-bottom:2px solid #000;font-size:13px;font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+#grid{flex:1;min-height:0;overflow:auto;padding:26px 14px 26px 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 18px;align-items:start}
+.frame{position:relative;width:100%;border:2.5px solid #000;padding:3px;background:#fff}
+.frame > img,.frame > .t,.frame > .sealed{display:block;width:100%;border:1px solid #000}
+.frame > img{height:auto;background:#fff}
+.no{position:absolute;top:10px;left:10px;z-index:1;height:24px;padding:0 6px;background:#fff;border:1.5px solid #000;display:flex;align-items:center;font:13px "SF Mono",Menlo,Monaco,monospace}
+.no i{font-style:normal;font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;margin-left:8px;padding-left:8px;border-left:1px solid #000}
+.tile.text .frame{aspect-ratio:3/4;display:flex;flex-direction:column}
+.t{flex:1;padding:48px 16px 14px;display:flex !important;flex-direction:column;gap:12px}
+.t .ko{margin:0;font:16px/1.5 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all}
+.t .en{margin:0 0 auto;font:15px/1.5 "SF Mono",Menlo,Monaco,monospace}
+.t .v{margin:0;font-size:12px;border-top:1px solid #000;padding-top:6px;font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+.sealed{aspect-ratio:3/4;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Crect width='4' height='4' fill='%23fff'/%3E%3Crect x='0' y='0' width='2' height='2'/%3E%3Crect x='2' y='2' width='2' height='2'/%3E%3C/svg%3E") 0 0/4px 4px}
+.sealed.nextcard{position:relative}
+.sealed .q{position:absolute;inset:0;margin:auto;width:30%;aspect-ratio:1;background:#fff;border:1.5px solid #000;display:flex;align-items:center;justify-content:center;font:clamp(22px,2.6vw,40px)/1 "Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+.tile .cap{margin:12px 2px 0;font-size:14px;line-height:1.55;word-break:keep-all;text-wrap:balance}
+/* Mac scroll bar */
+#grid::-webkit-scrollbar{width:18px}
+#grid::-webkit-scrollbar-track{border-left:1.5px solid #000;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Crect width='4' height='4' fill='%23fff'/%3E%3Crect x='0' y='0' width='1' height='1'/%3E%3Crect x='2' y='2' width='1' height='1'/%3E%3C/svg%3E") 0 0/4px 4px}
+#grid::-webkit-scrollbar-thumb{background:#fff;border:1.5px solid #000;border-right:none}
+#grid::-webkit-scrollbar-button:single-button{display:block;height:18px;border-left:1.5px solid #000;background:#fff no-repeat center/10px}
+#grid::-webkit-scrollbar-button:single-button:vertical:decrement{border-bottom:1.5px solid #000;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath d='M4 2h1v1h1v1h1v1h1v1H1V5h1V4h1V3h1z'/%3E%3C/svg%3E")}
+#grid::-webkit-scrollbar-button:single-button:vertical:increment{border-top:1.5px solid #000;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath d='M1 3h7v1H7v1H6v1H5v1H4V6H3V5H2V4H1z'/%3E%3C/svg%3E")}
+
+/* about this work */
+#info{position:fixed;top:56px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 32px));z-index:15;display:none}
+#info.on{display:block}
+#info .bar{font-size:14px;padding:7px 44px}
+#info .body{padding:20px 24px 22px}
+#info p{margin:0 0 12px;line-height:1.6}
+
+/* language */
+#sys .tr{display:flex;align-items:center;gap:22px}
+#lang{display:flex;gap:14px;font-size:13px}
+#lang button{display:flex;align-items:center;gap:7px;line-height:1}
+#lang button::before{content:'';width:11px;height:11px;border:1.5px solid #000;border-radius:50%;box-sizing:border-box}
+#lang button.on::before{background:radial-gradient(circle,#000 0 2.5px,#fff 3px)}
+#lang button[data-lang=ko]{font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+#lang button[data-lang=en]{font-family:"SF Mono",Menlo,Monaco,monospace}
+
+
+/* trash can, bottom-right like an old Mac (only on my own Mac: the family's page has none) */
+#trash{position:fixed;right:28px;bottom:22px;z-index:5;width:120px;display:none;flex-direction:column;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+html.edit #trash{display:flex}
+/* the relay itself: a bomb on the desktop, top left (only on my own Mac) */
+#bomb{position:fixed;left:24px;top:52px;z-index:5;width:120px;display:none;flex-direction:column;align-items:center;gap:6px;font-size:12px;cursor:pointer;text-align:center}
+html.edit #bomb{display:flex}
+#bomb .g{width:64px;height:60px;background:no-repeat center bottom/54px 54px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' shape-rendering='crispEdges'%3E%3Crect x='2' y='16' width='1' height='1'/%3E%3Crect x='2' y='17' width='1' height='1'/%3E%3Crect x='2' y='18' width='1' height='1'/%3E%3Crect x='2' y='19' width='1' height='1'/%3E%3Crect x='3' y='13' width='1' height='1'/%3E%3Crect x='3' y='14' width='1' height='1'/%3E%3Crect x='3' y='15' width='1' height='1'/%3E%3Crect x='3' y='16' width='1' height='1'/%3E%3Crect x='3' y='17' width='1' height='1'/%3E%3Crect x='3' y='18' width='1' height='1'/%3E%3Crect x='3' y='19' width='1' height='1'/%3E%3Crect x='3' y='20' width='1' height='1'/%3E%3Crect x='3' y='21' width='1' height='1'/%3E%3Crect x='3' y='22' width='1' height='1'/%3E%3Crect x='4' y='12' width='1' height='1'/%3E%3Crect x='4' y='13' width='1' height='1'/%3E%3Crect x='4' y='14' width='1' height='1'/%3E%3Crect x='4' y='15' width='1' height='1'/%3E%3Crect x='4' y='20' width='1' height='1'/%3E%3Crect x='4' y='21' width='1' height='1'/%3E%3Crect x='4' y='22' width='1' height='1'/%3E%3Crect x='4' y='23' width='1' height='1'/%3E%3Crect x='5' y='11' width='1' height='1'/%3E%3Crect x='5' y='12' width='1' height='1'/%3E%3Crect x='5' y='13' width='1' height='1'/%3E%3Crect x='5' y='16' width='1' height='1'/%3E%3Crect x='5' y='17' width='1' height='1'/%3E%3Crect x='5' y='18' width='1' height='1'/%3E%3Crect x='5' y='19' width='1' height='1'/%3E%3Crect x='5' y='21' width='1' height='1'/%3E%3Crect x='5' y='22' width='1' height='1'/%3E%3Crect x='5' y='23' width='1' height='1'/%3E%3Crect x='5' y='24' width='1' height='1'/%3E%3Crect x='6' y='10' width='1' height='1'/%3E%3Crect x='6' y='11' width='1' height='1'/%3E%3Crect x='6' y='12' width='1' height='1'/%3E%3Crect x='6' y='14' width='1' height='1'/%3E%3Crect x='6' y='15' width='1' height='1'/%3E%3Crect x='6' y='16' width='1' height='1'/%3E%3Crect x='6' y='17' width='1' height='1'/%3E%3Crect x='6' y='18' width='1' height='1'/%3E%3Crect x='6' y='19' width='1' height='1'/%3E%3Crect x='6' y='20' width='1' height='1'/%3E%3Crect x='6' y='21' width='1' height='1'/%3E%3Crect x='6' y='23' width='1' height='1'/%3E%3Crect x='6' y='24' width='1' height='1'/%3E%3Crect x='6' y='25' width='1' height='1'/%3E%3Crect x='7' y='10' width='1' height='1'/%3E%3Crect x='7' y='11' width='1' height='1'/%3E%3Crect x='7' y='13' width='1' height='1'/%3E%3Crect x='7' y='14' width='1' height='1'/%3E%3Crect x='7' y='15' width='1' height='1'/%3E%3Crect x='7' y='16' width='1' height='1'/%3E%3Crect x='7' y='17' width='1' height='1'/%3E%3Crect x='7' y='18' width='1' height='1'/%3E%3Crect x='7' y='19' width='1' height='1'/%3E%3Crect x='7' y='20' width='1' height='1'/%3E%3Crect x='7' y='21' width='1' height='1'/%3E%3Crect x='7' y='22' width='1' height='1'/%3E%3Crect x='7' y='23' width='1' height='1'/%3E%3Crect x='7' y='24' width='1' height='1'/%3E%3Crect x='7' y='25' width='1' height='1'/%3E%3Crect x='8' y='9' width='1' height='1'/%3E%3Crect x='8' y='10' width='1' height='1'/%3E%3Crect x='8' y='11' width='1' height='1'/%3E%3Crect x='8' y='12' width='1' height='1'/%3E%3Crect x='8' y='13' width='1' height='1'/%3E%3Crect x='8' y='14' width='1' height='1'/%3E%3Crect x='8' y='15' width='1' height='1'/%3E%3Crect x='8' y='16' width='1' height='1'/%3E%3Crect x='8' y='17' width='1' height='1'/%3E%3Crect x='8' y='18' width='1' height='1'/%3E%3Crect x='8' y='19' width='1' height='1'/%3E%3Crect x='8' y='20' width='1' height='1'/%3E%3Crect x='8' y='21' width='1' height='1'/%3E%3Crect x='8' y='22' width='1' height='1'/%3E%3Crect x='8' y='23' width='1' height='1'/%3E%3Crect x='8' y='24' width='1' height='1'/%3E%3Crect x='8' y='25' width='1' height='1'/%3E%3Crect x='8' y='26' width='1' height='1'/%3E%3Crect x='9' y='9' width='1' height='1'/%3E%3Crect x='9' y='10' width='1' height='1'/%3E%3Crect x='9' y='11' width='1' height='1'/%3E%3Crect x='9' y='12' width='1' height='1'/%3E%3Crect x='9' y='13' width='1' height='1'/%3E%3Crect x='9' y='14' width='1' height='1'/%3E%3Crect x='9' y='15' width='1' height='1'/%3E%3Crect x='9' y='16' width='1' height='1'/%3E%3Crect x='9' y='17' width='1' height='1'/%3E%3Crect x='9' y='18' width='1' height='1'/%3E%3Crect x='9' y='19' width='1' height='1'/%3E%3Crect x='9' y='20' width='1' height='1'/%3E%3Crect x='9' y='21' width='1' height='1'/%3E%3Crect x='9' y='22' width='1' height='1'/%3E%3Crect x='9' y='23' width='1' height='1'/%3E%3Crect x='9' y='24' width='1' height='1'/%3E%3Crect x='9' y='25' width='1' height='1'/%3E%3Crect x='9' y='26' width='1' height='1'/%3E%3Crect x='10' y='9' width='1' height='1'/%3E%3Crect x='10' y='10' width='1' height='1'/%3E%3Crect x='10' y='11' width='1' height='1'/%3E%3Crect x='10' y='12' width='1' height='1'/%3E%3Crect x='10' y='13' width='1' height='1'/%3E%3Crect x='10' y='14' width='1' height='1'/%3E%3Crect x='10' y='15' width='1' height='1'/%3E%3Crect x='10' y='16' width='1' height='1'/%3E%3Crect x='10' y='17' width='1' height='1'/%3E%3Crect x='10' y='18' width='1' height='1'/%3E%3Crect x='10' y='19' width='1' height='1'/%3E%3Crect x='10' y='20' width='1' height='1'/%3E%3Crect x='10' y='21' width='1' height='1'/%3E%3Crect x='10' y='22' width='1' height='1'/%3E%3Crect x='10' y='23' width='1' height='1'/%3E%3Crect x='10' y='24' width='1' height='1'/%3E%3Crect x='10' y='25' width='1' height='1'/%3E%3Crect x='10' y='26' width='1' height='1'/%3E%3Crect x='11' y='9' width='1' height='1'/%3E%3Crect x='11' y='10' width='1' height='1'/%3E%3Crect x='11' y='11' width='1' height='1'/%3E%3Crect x='11' y='12' width='1' height='1'/%3E%3Crect x='11' y='13' width='1' height='1'/%3E%3Crect x='11' y='14' width='1' height='1'/%3E%3Crect x='11' y='15' width='1' height='1'/%3E%3Crect x='11' y='16' width='1' height='1'/%3E%3Crect x='11' y='17' width='1' height='1'/%3E%3Crect x='11' y='18' width='1' height='1'/%3E%3Crect x='11' y='19' width='1' height='1'/%3E%3Crect x='11' y='20' width='1' height='1'/%3E%3Crect x='11' y='21' width='1' height='1'/%3E%3Crect x='11' y='22' width='1' height='1'/%3E%3Crect x='11' y='23' width='1' height='1'/%3E%3Crect x='11' y='24' width='1' height='1'/%3E%3Crect x='11' y='25' width='1' height='1'/%3E%3Crect x='11' y='26' width='1' height='1'/%3E%3Crect x='12' y='9' width='1' height='1'/%3E%3Crect x='12' y='10' width='1' height='1'/%3E%3Crect x='12' y='11' width='1' height='1'/%3E%3Crect x='12' y='12' width='1' height='1'/%3E%3Crect x='12' y='13' width='1' height='1'/%3E%3Crect x='12' y='14' width='1' height='1'/%3E%3Crect x='12' y='15' width='1' height='1'/%3E%3Crect x='12' y='16' width='1' height='1'/%3E%3Crect x='12' y='17' width='1' height='1'/%3E%3Crect x='12' y='18' width='1' height='1'/%3E%3Crect x='12' y='19' width='1' height='1'/%3E%3Crect x='12' y='20' width='1' height='1'/%3E%3Crect x='12' y='21' width='1' height='1'/%3E%3Crect x='12' y='22' width='1' height='1'/%3E%3Crect x='12' y='23' width='1' height='1'/%3E%3Crect x='12' y='24' width='1' height='1'/%3E%3Crect x='12' y='25' width='1' height='1'/%3E%3Crect x='12' y='26' width='1' height='1'/%3E%3Crect x='13' y='9' width='1' height='1'/%3E%3Crect x='13' y='10' width='1' height='1'/%3E%3Crect x='13' y='11' width='1' height='1'/%3E%3Crect x='13' y='12' width='1' height='1'/%3E%3Crect x='13' y='13' width='1' height='1'/%3E%3Crect x='13' y='14' width='1' height='1'/%3E%3Crect x='13' y='15' width='1' height='1'/%3E%3Crect x='13' y='16' width='1' height='1'/%3E%3Crect x='13' y='17' width='1' height='1'/%3E%3Crect x='13' y='18' width='1' height='1'/%3E%3Crect x='13' y='19' width='1' height='1'/%3E%3Crect x='13' y='20' width='1' height='1'/%3E%3Crect x='13' y='21' width='1' height='1'/%3E%3Crect x='13' y='22' width='1' height='1'/%3E%3Crect x='13' y='23' width='1' height='1'/%3E%3Crect x='13' y='24' width='1' height='1'/%3E%3Crect x='13' y='25' width='1' height='1'/%3E%3Crect x='13' y='26' width='1' height='1'/%3E%3Crect x='14' y='9' width='1' height='1'/%3E%3Crect x='14' y='10' width='1' height='1'/%3E%3Crect x='14' y='11' width='1' height='1'/%3E%3Crect x='14' y='12' width='1' height='1'/%3E%3Crect x='14' y='13' width='1' height='1'/%3E%3Crect x='14' y='14' width='1' height='1'/%3E%3Crect x='14' y='15' width='1' height='1'/%3E%3Crect x='14' y='16' width='1' height='1'/%3E%3Crect x='14' y='17' width='1' height='1'/%3E%3Crect x='14' y='18' width='1' height='1'/%3E%3Crect x='14' y='19' width='1' height='1'/%3E%3Crect x='14' y='20' width='1' height='1'/%3E%3Crect x='14' y='21' width='1' height='1'/%3E%3Crect x='14' y='22' width='1' height='1'/%3E%3Crect x='14' y='23' width='1' height='1'/%3E%3Crect x='14' y='24' width='1' height='1'/%3E%3Crect x='14' y='25' width='1' height='1'/%3E%3Crect x='14' y='26' width='1' height='1'/%3E%3Crect x='15' y='7' width='1' height='1'/%3E%3Crect x='15' y='8' width='1' height='1'/%3E%3Crect x='15' y='9' width='1' height='1'/%3E%3Crect x='15' y='10' width='1' height='1'/%3E%3Crect x='15' y='11' width='1' height='1'/%3E%3Crect x='15' y='12' width='1' height='1'/%3E%3Crect x='15' y='13' width='1' height='1'/%3E%3Crect x='15' y='14' width='1' height='1'/%3E%3Crect x='15' y='15' width='1' height='1'/%3E%3Crect x='15' y='16' width='1' height='1'/%3E%3Crect x='15' y='17' width='1' height='1'/%3E%3Crect x='15' y='18' width='1' height='1'/%3E%3Crect x='15' y='19' width='1' height='1'/%3E%3Crect x='15' y='20' width='1' height='1'/%3E%3Crect x='15' y='21' width='1' height='1'/%3E%3Crect x='15' y='22' width='1' height='1'/%3E%3Crect x='15' y='23' width='1' height='1'/%3E%3Crect x='15' y='24' width='1' height='1'/%3E%3Crect x='15' y='25' width='1' height='1'/%3E%3Crect x='16' y='7' width='1' height='1'/%3E%3Crect x='16' y='8' width='1' height='1'/%3E%3Crect x='16' y='9' width='1' height='1'/%3E%3Crect x='16' y='10' width='1' height='1'/%3E%3Crect x='16' y='11' width='1' height='1'/%3E%3Crect x='16' y='12' width='1' height='1'/%3E%3Crect x='16' y='13' width='1' height='1'/%3E%3Crect x='16' y='14' width='1' height='1'/%3E%3Crect x='16' y='15' width='1' height='1'/%3E%3Crect x='16' y='16' width='1' height='1'/%3E%3Crect x='16' y='17' width='1' height='1'/%3E%3Crect x='16' y='18' width='1' height='1'/%3E%3Crect x='16' y='19' width='1' height='1'/%3E%3Crect x='16' y='20' width='1' height='1'/%3E%3Crect x='16' y='21' width='1' height='1'/%3E%3Crect x='16' y='22' width='1' height='1'/%3E%3Crect x='16' y='23' width='1' height='1'/%3E%3Crect x='16' y='24' width='1' height='1'/%3E%3Crect x='16' y='25' width='1' height='1'/%3E%3Crect x='17' y='7' width='1' height='1'/%3E%3Crect x='17' y='8' width='1' height='1'/%3E%3Crect x='17' y='9' width='1' height='1'/%3E%3Crect x='17' y='11' width='1' height='1'/%3E%3Crect x='17' y='12' width='1' height='1'/%3E%3Crect x='17' y='13' width='1' height='1'/%3E%3Crect x='17' y='14' width='1' height='1'/%3E%3Crect x='17' y='15' width='1' height='1'/%3E%3Crect x='17' y='16' width='1' height='1'/%3E%3Crect x='17' y='17' width='1' height='1'/%3E%3Crect x='17' y='18' width='1' height='1'/%3E%3Crect x='17' y='19' width='1' height='1'/%3E%3Crect x='17' y='20' width='1' height='1'/%3E%3Crect x='17' y='21' width='1' height='1'/%3E%3Crect x='17' y='22' width='1' height='1'/%3E%3Crect x='17' y='23' width='1' height='1'/%3E%3Crect x='17' y='24' width='1' height='1'/%3E%3Crect x='18' y='7' width='1' height='1'/%3E%3Crect x='18' y='8' width='1' height='1'/%3E%3Crect x='18' y='9' width='1' height='1'/%3E%3Crect x='18' y='12' width='1' height='1'/%3E%3Crect x='18' y='13' width='1' height='1'/%3E%3Crect x='18' y='14' width='1' height='1'/%3E%3Crect x='18' y='15' width='1' height='1'/%3E%3Crect x='18' y='16' width='1' height='1'/%3E%3Crect x='18' y='17' width='1' height='1'/%3E%3Crect x='18' y='18' width='1' height='1'/%3E%3Crect x='18' y='19' width='1' height='1'/%3E%3Crect x='18' y='20' width='1' height='1'/%3E%3Crect x='18' y='21' width='1' height='1'/%3E%3Crect x='18' y='22' width='1' height='1'/%3E%3Crect x='18' y='23' width='1' height='1'/%3E%3Crect x='19' y='13' width='1' height='1'/%3E%3Crect x='19' y='14' width='1' height='1'/%3E%3Crect x='19' y='15' width='1' height='1'/%3E%3Crect x='19' y='16' width='1' height='1'/%3E%3Crect x='19' y='17' width='1' height='1'/%3E%3Crect x='19' y='18' width='1' height='1'/%3E%3Crect x='19' y='19' width='1' height='1'/%3E%3Crect x='19' y='20' width='1' height='1'/%3E%3Crect x='19' y='21' width='1' height='1'/%3E%3Crect x='19' y='22' width='1' height='1'/%3E%3Crect x='20' y='16' width='1' height='1'/%3E%3Crect x='20' y='17' width='1' height='1'/%3E%3Crect x='20' y='18' width='1' height='1'/%3E%3Crect x='20' y='19' width='1' height='1'/%3E%3Crect x='17' y='6' width='1' height='1'/%3E%3Crect x='17' y='5' width='1' height='1'/%3E%3Crect x='18' y='4' width='1' height='1'/%3E%3Crect x='19' y='3' width='1' height='1'/%3E%3Crect x='20' y='3' width='1' height='1'/%3E%3Crect x='21' y='4' width='1' height='1'/%3E%3Crect x='22' y='1' width='1' height='1'/%3E%3Crect x='24' y='2' width='1' height='1'/%3E%3Crect x='25' y='4' width='1' height='1'/%3E%3Crect x='23' y='6' width='1' height='1'/%3E%3Crect x='21' y='0' width='1' height='1'/%3E%3Crect x='26' y='1' width='1' height='1'/%3E%3Crect x='24' y='7' width='1' height='1'/%3E%3Crect x='20' y='1' width='1' height='1'/%3E%3Crect x='26' y='6' width='1' height='1'/%3E%3Crect x='22' y='4' width='1' height='1'/%3E%3C/svg%3E")}
+#bomb .name{background:#fff;padding:1px 5px}
+#bomb .stat{display:none;font-size:11px;background:#fff;padding:0 5px;margin-top:-3px}
+#bomb.live .stat{display:block}
+#bomb.live .stat::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#000;margin-right:6px;vertical-align:1px;animation:bombblink 1.2s steps(1) infinite}
+@keyframes bombblink{50%{background:#fff}}
+@media (prefers-reduced-motion: reduce){#bomb.live .stat::before{animation:none}}
+#bomb.sel .name{background:#000;color:#fff}#bomb.sel .g{filter:invert(1)}
+/* the relay window opens over the desktop: the page inside has a clear background */
+#relayWin{position:fixed;left:0;top:32px;width:100%;height:calc(100% - 32px);border:0;z-index:25;background:transparent}
+#relayWin[hidden]{display:none}
+html.edit #desk{bottom:118px}
+#trash .g{width:48px;height:64px;background:no-repeat center bottom/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -4 24 32' shape-rendering='crispEdges' fill='%23fff' stroke='%23000'%3E%3Cpath d='M9.5 4.5v-2h5v2'/%3E%3Crect x='2.5' y='4.5' width='19' height='3'/%3E%3Cpath d='M4.5 7.5l1 19h13l1-19z'/%3E%3Cpath d='M9.5 11.5v12M12.5 11.5v12M15.5 11.5v12' fill='none'/%3E%3C/svg%3E")}
+#trash.full .g{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -4 24 32' shape-rendering='crispEdges' fill='%23fff' stroke='%23000'%3E%3Cpath d='M5.5 8.5l1-3 3 1 2-3 3 2 2-2 2 3 1 2'/%3E%3Cpath d='M8.5 6.5l2 1M14.5 5.5l1 2' fill='none'/%3E%3Cg transform='rotate(-14 21.5 5.5) translate(0 -1)'%3E%3Cpath d='M9.5 4.5v-2h5v2'/%3E%3Crect x='2.5' y='4.5' width='19' height='3'/%3E%3C/g%3E%3Cpath d='M4.5 8.5l1 18h13l1-18z'/%3E%3Cpath d='M9.5 12.5v11M12.5 12.5v11M15.5 12.5v11' fill='none'/%3E%3C/svg%3E")}
+#trash .name{background:#fff;padding:1px 5px}
+#trash.sel .name,#trash.drop .name{background:#000;color:#fff}#trash.sel .g,#trash.drop .g{filter:invert(1)}
+.ic.dragging{opacity:.35}
+
+/* right-click menu */
+.ctx{position:fixed;z-index:40;background:#fff;border:1.5px solid #000;box-shadow:3px 3px 0 #000;padding:3px 0;min-width:170px;font-size:14px;font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+.ctx button{display:block;width:100%;text-align:left;padding:5px 16px}
+.ctx button:not(:disabled):hover,.ctx button:not(:disabled):focus{background:#000;color:#fff;outline:none}
+.ctx button:disabled{opacity:.35;cursor:default}
+.ctx hr{border:none;border-top:1px dotted #000;margin:3px 0}
+.ic input.rnd{font:12px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;width:118px;text-align:center;border:1.5px solid #000;outline:none;background:#fff;color:#000;padding:1px 4px;border-radius:0}
+.ic input.rnd::selection{background:#000;color:#fff}
+.ic,.ic *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+/* trash window */
+#trashWin{position:fixed;top:120px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 32px));z-index:12;display:none;flex-direction:column}
+#trashWin.on{display:flex}
+#trashWin .bar{font-size:16px;padding:7px 44px}
+#tgrid{padding:22px 14px 26px;display:flex;flex-wrap:wrap;gap:20px 0;min-height:170px;max-height:calc(100vh - 260px);overflow:auto;align-content:flex-start}
+#tgrid .ic{width:25%}
+#tgrid .empty{border:none}
+
+/* alert */
+#alert{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center}
+#alert.on{display:flex}
+#alert .win{width:min(400px,calc(100% - 40px))}
+#alert .bar{font-size:14px;padding:7px 20px}
+#alert .body{padding:22px 24px 18px;line-height:1.6;font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+#alert .body p{margin:0 0 4px}
+#alert .btns{display:flex;justify-content:flex-end;gap:12px;margin-top:20px}
+#alert .btns button{min-width:84px;padding:6px 14px;border:1.5px solid #000;background:#fff}
+#alert .btns button.dark{background:#000;color:#fff}
+
+
+@media (max-width:700px){
+  #desk{flex-direction:row;flex-wrap:wrap;align-content:flex-start;justify-content:flex-start;left:8px;right:8px;bottom:auto;gap:22px 0}
+  .ic{width:33.33%}
+  #folder{left:6px;right:6px;top:40px;bottom:6px}
+  #desk{position:absolute;bottom:auto;padding-bottom:24px}
+  html.edit #desk{bottom:auto}
+  #bomb,#trash{position:static;width:33.33%}
+  #trashWin{top:60px}
+  #tgrid .ic{width:33.33%}
+  .bar{font-size:16px}
+  #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px;padding:18px 12px}
+  #grid::-webkit-scrollbar{display:none}
+  .tile.text .frame{aspect-ratio:auto;min-height:100%}
+  .t{padding:42px 10px 10px;gap:8px}
+  .t .ko{font-size:13px}.t .en{font-size:12px}.t .v{font-size:11px}
+}
+</style>
+
+<div id="sys"><span id="title"></span><span class="tr"><span id="lang"><button data-lang="ko">한국어</button><button data-lang="en">English</button></span><button id="infoBtn"></button></span></div>
+<div id="desk"></div>
+<div id="folder" class="win">
+  <div class="bar"><span class="nav"><button class="pv" id="prev"></button><button class="nx" id="next"></button></span><span id="ftitle"></span><button class="x" id="close"></button></div>
+  <div class="info"><span id="fcount"></span><span id="fdate"></span><span id="fdraw"></span></div>
+  <div id="grid"></div>
+</div>
+<div id="bomb" class="ic" tabindex="0"><div class="g"></div><span class="name" id="bombName"></span><span class="stat" id="bombStat"></span></div>
+<iframe id="relayWin" title="relay" hidden></iframe>
+<div id="trash" class="ic" tabindex="0"><div class="g"></div><span class="name" id="trashName"></span></div>
+<div id="trashWin" class="win"><div class="bar"><span id="trashTitle"></span><button class="x" id="trashClose"></button></div><div class="info"><span id="tcount"></span><span></span><span></span></div><div id="tgrid"></div></div>
+<div id="alert"><div class="win"><div class="bar" id="alertTitle"></div><div class="body"><div id="alertText"></div><div class="btns"><button id="alertNo"></button><button class="dark" id="alertYes"></button></div></div></div></div>
+<div id="info" class="win"><div class="bar"><span id="infoTitle"></span><button class="x" id="infoClose"></button></div><div class="body" id="infoBody"></div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const x = document.createElement(tag); if (text != null) x.textContent = text; if (cls) x.className = cls; return x; };
+const TEXT = {
+  en: { title: 'The Relay of Misunderstanding', info: 'About', empty: 'No relays yet.', items: n => `${n} items`, drawings: n => n === 1 ? '1 drawing' : `${n} drawings`,
+        appName: 'The Relay of Misunderstanding', stopRelay: 'Stop relay', confirmStop: 'Stop the relay in progress?', live: (a, b) => `in progress · ${a}/${b}`, open: 'Open', rename: 'Rename', toTrash: 'Move to Trash', trash: 'Trash', emptyTrash: 'Empty Trash', restore: 'Put Back', delNow: 'Delete Now',
+        cancel: 'Cancel', del: 'Delete', trashEmpty: 'The trash is empty.',
+        askEmpty: n => [`Delete the ${n === 1 ? 'relay' : n + ' relays'} in the trash for good?`, 'This can’t be undone.'],
+        askDel: name => [`Delete “${name}” for good?`, 'This can’t be undone.'],
+        photo: 'Photograph', machine: 'Machine', next: 'Next relay', nextNote: 'The next relay starts from the photograph most like this last drawing. It stays covered until then.', locked: 'locked', must: 'Must do: ', drawer: k => `Drawing ${k}`,
+        about: ['A photograph from my archive of urban deviations goes to my family, but only through a machine’s sentence. They draw the sentence; the machine reads the drawing and writes the next one.',
+                'Every relay is a folder. Inside, in order: the photograph, the machine’s reading, a drawing, the next reading, and so on.',
+                'The last drawing chooses the photograph for the next relay. It stays locked until that relay is over.'] },
+  ko: { title: '오해의 릴레이', info: '정보', empty: '아직 릴레이가 없어요.', items: n => `${n}개 항목`, drawings: n => `그림 ${n}장`,
+        appName: '오해의 릴레이', stopRelay: '릴레이 멈추기', confirmStop: '진행 중인 릴레이를 멈출까요?', live: (a, b) => `진행 중 · ${a}/${b}`, open: '열기', rename: '이름 바꾸기', toTrash: '휴지통으로 옮기기', trash: '휴지통', emptyTrash: '휴지통 비우기', restore: '되돌리기', delNow: '바로 지우기',
+        cancel: '취소', del: '지우기', trashEmpty: '휴지통이 비어 있어요.',
+        askEmpty: n => [`휴지통 안의 릴레이 ${n}개를 영원히 지울까요?`, '지우면 되돌릴 수 없어요.'],
+        askDel: name => [`‘${name}’을(를) 영원히 지울까요?`, '지우면 되돌릴 수 없어요.'],
+        photo: '원래 사진', machine: '기계', next: '다음 릴레이', nextNote: '다음 릴레이는 이 마지막 그림과 가장 닮은 사진에서 시작해요. 그때까지 가려 둘게요.', locked: '잠김', must: '꼭 해야 할 동작: ', drawer: k => `그림 ${k}`,
+        about: ['도시의 일탈을 모은 내 아카이브의 사진 한 장이 가족에게 가요. 다만 기계가 쓴 문장으로만요. 가족은 그 문장을 그리고, 기계는 그 그림을 읽어 다음 문장을 써요.',
+                '릴레이 하나가 폴더 하나예요. 안에는 순서대로 원래 사진, 기계의 해석, 그림, 다음 해석… 이 들어 있어요.',
+                '마지막 그림이 다음 릴레이의 사진을 골라요. 그 사진은 다음 릴레이가 끝날 때까지 잠겨 있어요.'] }
+};
+const VERB_KO = { 'Tilted': '기울이기', 'Dented': '찌그러뜨리기', 'Cracked': '금 가게', 'Erased': '지우기', 'Written over': '덧쓰기', 'Pasted over': '덧붙이기', 'Crossing boundaries': '경계 넘기' };
+let LANG = (() => { let v = null; try { v = localStorage.getItem('relay.lang') } catch {} return v || ((navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'ko'); })();
+const L = (k, ...a) => { const v = TEXT[LANG][k]; return typeof v === 'function' ? v(...a) : v; };
+const pad2 = n => String(n).padStart(2, '0');
+const md = d => { if (!d) return ''; const x = new Date(d); return `${pad2(x.getMonth() + 1)}/${pad2(x.getDate())}`; };
+const mdy = d => { if (!d) return ''; const x = new Date(d); return `${pad2(x.getMonth() + 1)}/${pad2(x.getDate())}/${String(x.getFullYear()).slice(2)}`; };
+const verbName = v => v ? (LANG === 'ko' ? (VERB_KO[v] || v) : v) : '';
+let RELAYS = [], CACHE = {}, OPEN = null, EDIT = false, TRASHED = [];   // RELAYS: oldest first, so No. 1 is the first relay
+
+async function load(id){
+  if (CACHE[id]) return CACHE[id];
+  return CACHE[id] = await (await fetch(`results/${encodeURIComponent(id)}/result.json`, { cache: 'no-store' })).json();
+}
+
+/* ---------- the desktop ---------- */
+function drawDesk(){
+  const d = $('desk');
+  ['bomb', 'trash'].forEach(id => { const x = $(id); if (x && d.contains(x)) document.body.append(x); });   // keep them when the desk is redrawn
+  d.replaceChildren();
+  if (!RELAYS.length) { d.append(el('p', L('empty'), 'empty')); if (EDIT) { if (PHONE.matches) d.prepend($('bomb')); else document.body.append($('bomb')); } return; }
+  RELAYS.forEach((it, k) => {
+    const ic = el('div', null, 'ic' + (OPEN === it.id ? ' sel open' : '')); ic.tabIndex = 0;
+    const g = el('div', null, 'g'); g.append(el('div', null, 'folder'));
+    ic.append(g, el('span', `${title(it, k)} · ${md(it.started)}`, 'name'));
+    ic.onclick = () => { if (ic.querySelector('input') || Date.now() - pressed < 600) return; location.hash = it.id; };
+    if (EDIT) folderMenu(ic, it, k);
+    ic.onkeydown = e => { if (e.key === 'Enter') ic.click(); };
+    d.append(ic);
+  });
+  if (EDIT && PHONE.matches) { d.prepend($('bomb')); d.append($('trash')); }   // phone: in the flow, first and last
+  else { document.body.append($('bomb'), $('trash')); }
+}
+
+/* ---------- an open relay: photograph → machine → drawing → machine → … → sealed next ---------- */
+function tile(n, label, inner, cls = ''){
+  const t = el('div', null, 'tile ' + cls), f = el('div', null, 'frame'), no = el('span', pad2(n), 'no');
+  no.append(el('i', label)); f.append(no, inner); t.append(f); return t;
+}
+async function openFolder(id){
+  const k = RELAYS.findIndex(x => x.id === id); if (k < 0) { location.hash = ''; return; }
+  let r; try { r = await load(id); } catch { location.hash = ''; return; }
+  OPEN = id; drawDesk();
+  const tiles = []; let n = 0, k2 = 0;
+  if (r.photo?.sealed) tiles.push(tile(++n, L('photo'), el('div', null, 'sealed')));   // ended, not revealed yet: the photograph stays covered
+  else { const ph = new Image(); ph.src = `results/${id}/${r.photo.file || 'photo.webp'}`; ph.alt = 'A' + r.photo.id; tiles.push(tile(++n, L('photo'), ph)); }
+  const steps = r.steps || [];
+  steps.forEach((s, i) => {
+    if (s.kind === 'sentence') {
+      const t = el('div', null, 't');
+      const ko = s.text_ko || '', en = s.text || '';
+      if (ko) t.append(el('p', ko, 'ko'));
+      if (en) t.append(el('p', en, 'en'));
+      const nextDrawing = steps.slice(i + 1).some(x => x.kind === 'drawing');
+      if (s.verb && nextDrawing) t.append(el('p', L('must') + verbName(s.verb), 'v'));
+      tiles.push(tile(++n, L('machine'), t, 'text'));
+    } else if (s.kind === 'drawing') {
+      k2++;
+      const im = new Image(); im.src = `results/${id}/${s.image}`; im.alt = s.name || L('drawer', k2);
+      tiles.push(tile(++n, s.name || L('drawer', k2), im));
+    }
+  });
+  // always last: the archive photo most like the last drawing starts the next relay, and stays covered until then
+  { const sd = el('div', null, 'sealed nextcard'); sd.append(el('span', '?', 'q')); const t = tile(++n, L('next'), sd, 'next'); t.append(el('p', L('nextNote'), 'cap')); tiles.push(t); }
+  $('grid').replaceChildren(...tiles); $('grid').scrollTop = 0;
+  $('ftitle').textContent = title(RELAYS[k], k);
+  $('fcount').textContent = L('items', n); $('fdate').textContent = mdy(r.started);
+  $('fdraw').textContent = L('drawings', steps.filter(s => s.kind === 'drawing').length);
+  $('prev').disabled = k === 0; $('next').disabled = k === RELAYS.length - 1;
+  $('prev').onclick = () => { if (k > 0) location.hash = RELAYS[k - 1].id; };
+  $('next').onclick = () => { if (k < RELAYS.length - 1) location.hash = RELAYS[k + 1].id; };
+  $('folder').classList.add('on');
+}
+function closeFolder(){ OPEN = null; $('folder').classList.remove('on'); drawDesk(); }
+function route(){ const h = decodeURIComponent(location.hash.slice(1)).split('/')[0]; const al = h && RELAYS.find(x => x.alias === h); if (al) { location.replace('#' + encodeURIComponent(al.id)); return; } if (h) openFolder(h); else closeFolder(); }
+$('close').onclick = () => { location.hash = ''; };
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (document.querySelector('.ctx')) closeMenu(); else if ($('alert').classList.contains('on')) $('alert').classList.remove('on'); else if ($('trashWin').classList.contains('on')) closeTrash(); else if ($('info').classList.contains('on')) toggleInfo(false); else location.hash = ''; }
+  if (OPEN && e.key === 'ArrowLeft') $('prev').click();
+  if (OPEN && e.key === 'ArrowRight') $('next').click();
+});
+window.addEventListener('hashchange', route);
+
+/* ---------- on my own Mac: the relay opens from the bomb, over this desktop ---------- */
+const PHONE = matchMedia('(max-width:700px)');
+const liveNow = () => { try { return JSON.parse(localStorage.getItem('relay.live') || 'null') } catch { return null } };
+function drawBomb(){
+  const l = liveNow(); $('bombName').textContent = L('appName');
+  $('bomb').classList.toggle('live', !!l); $('bombStat').textContent = l ? L('live', l.now, l.total) : '';
+}
+// the window is kept (only hidden) while a relay is running: the machine reads the drawings in it
+function openRelay(){
+  const f = $('relayWin'), l = liveNow();
+  if (!f.getAttribute('src')) f.src = 'relay.html?embed=1' + (l ? '&open=live' : '');   // a relay left unfinished on an earlier visit is cleared there
+  f.hidden = false; $('bomb').classList.add('sel');
+}
+function closeRelay(open){
+  const f = $('relayWin'); f.hidden = true; $('bomb').classList.remove('sel');
+  if (!liveNow()) f.removeAttribute('src');
+  reloadIndex().then(() => { if (open) location.hash = open; });
+}
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.relay === 'close') closeRelay(e.data.open); });
+window.addEventListener('storage', e => { if (e.key === 'relay.live') drawBomb(); });
+$('bomb').onclick = () => { if (Date.now() - pressed < 600) return; openRelay(); };
+$('bomb').onkeydown = e => { if (e.key === 'Enter') openRelay(); };
+// right-click (or press and hold) on the bomb: stop a relay that is in progress
+async function stopLive(){
+  if (!liveNow() || !confirm(L('confirmStop'))) return;
+  const f = $('relayWin');
+  if (!f.getAttribute('src')) { f.src = 'relay.html?embed=1'; await new Promise(res => f.addEventListener('load', res, { once: true })); }
+  let out = 'stopped';
+  try { out = await f.contentWindow.stopRelayFromHome(); } catch { localStorage.removeItem('relay.live'); }
+  if (out === 'reveal') openRelay();
+  else { f.hidden = true; $('bomb').classList.remove('sel'); f.removeAttribute('src'); }
+  drawBomb(); reloadIndex();
+}
+onMenu($('bomb'), (x, y) => menu(x, y, [[L('open'), () => openRelay()], '-', [L('stopRelay'), stopLive, !liveNow()]]));
+PHONE.addEventListener('change', () => drawDesk());
+
+/* ---------- on my own Mac: rename, trash (right-click, or press and hold on a phone) ---------- */
+const title = (it, k) => it.name || `No. ${k + 1}`;
+let pressed = 0;
+const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).then(r => r.json());
+function closeMenu(){ document.querySelectorAll('.ctx').forEach(m => m.remove()); }
+function unselect(keep){ document.querySelectorAll('#desk .ic.sel, #trash.sel').forEach(x => { if (x !== keep && !(OPEN && x.classList.contains('open'))) x.classList.remove('sel'); }); }
+function menu(x, y, items){
+  closeMenu(); const m = el('div', null, 'ctx');
+  items.forEach(it => { if (it === '-') return m.append(el('hr')); const b = el('button', it[0]); b.disabled = !!it[2]; b.onclick = e => { e.stopPropagation(); closeMenu(); it[1](); }; m.append(b); });
+  document.body.append(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 8)) + 'px';
+  m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 8)) + 'px';
+}
+// right-click, and press-and-hold for touch screens
+function onMenu(node, open){
+  node.addEventListener('contextmenu', e => { e.preventDefault(); open(e.clientX, e.clientY); });
+  let t = null, sx = 0, sy = 0;
+  node.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; sx = e.clientX; sy = e.clientY; clearTimeout(t); t = setTimeout(() => { pressed = Date.now(); open(sx, sy); }, 500); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => node.addEventListener(ev, () => clearTimeout(t)));
+  node.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) clearTimeout(t); });
+}
+function folderMenu(ic, it, k){
+  onMenu(ic, (x, y) => { unselect(ic); ic.classList.add('sel'); menu(x, y, [[L('open'), () => { location.hash = it.id; }], [L('rename'), () => renameAt(ic, it, k)], '-', [L('toTrash'), () => toTrash(it.id)]]); });
+  ic.draggable = true;
+  ic.addEventListener('dragstart', e => { e.dataTransfer.setData('text/relay', it.id); e.dataTransfer.effectAllowed = 'move'; ic.classList.add('dragging'); });
+  ic.addEventListener('dragend', () => ic.classList.remove('dragging'));
+}
+function renameAt(ic, it, k){
+  const label = ic.querySelector('.name'), i = el('input'); i.className = 'rnd'; i.value = it.name || `No. ${k + 1}`; i.maxLength = 40;
+  label.replaceWith(i); ic.classList.add('sel'); ic.draggable = false; i.focus(); i.select();
+  let done = false;
+  const finish = async save => {
+    if (done) return; done = true;
+    const v = i.value.replace(/\s+/g, ' ').trim(), name = v === `No. ${k + 1}` ? '' : v;
+    if (save && name !== (it.name || '')) { it.name = name; try { await post(`api/results/${encodeURIComponent(it.id)}/rename`, { name }); } catch {} }
+    drawDesk(); if (OPEN === it.id) $('ftitle').textContent = title(it, k);
+  };
+  i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); };
+  i.onblur = () => finish(true); i.onclick = e => e.stopPropagation();
+}
+async function toTrash(id){
+  let r; try { r = await post(`api/results/${encodeURIComponent(id)}/trash`); } catch { return; }
+  if (!r.ok) return;
+  RELAYS = RELAYS.filter(x => x.id !== id); delete CACHE[id]; TRASHED = r.trash || TRASHED;
+  if (OPEN === id) location.hash = ''; drawDesk(); drawTrash();
+}
+function ask(head, lines, yes, then){
+  $('alertTitle').textContent = head; $('alertText').replaceChildren(...lines.map(t => el('p', t)));
+  $('alertNo').textContent = L('cancel'); $('alertYes').textContent = yes;
+  $('alert').classList.add('on'); $('alertYes').focus();
+  $('alertNo').onclick = () => $('alert').classList.remove('on');
+  $('alertYes').onclick = () => { $('alert').classList.remove('on'); then(); };
+}
+function drawTrash(){
+  $('trash').classList.toggle('full', TRASHED.length > 0);
+  $('trashName').textContent = L('trash'); $('trashTitle').textContent = L('trash');
+  $('tcount').textContent = L('items', TRASHED.length);
+  const g = $('tgrid'); g.replaceChildren();
+  if (!TRASHED.length) { g.append(el('p', L('trashEmpty'), 'empty')); return; }
+  TRASHED.forEach(it => {
+    const ic = el('div', null, 'ic'), gg = el('div', null, 'g'); gg.append(el('div', null, 'folder'));
+    const name = it.name || md(it.started);
+    ic.append(gg, el('span', it.name ? `${it.name} · ${md(it.started)}` : md(it.started), 'name')); ic.tabIndex = 0;
+    ic.onclick = () => { g.querySelectorAll('.ic').forEach(x => x.classList.remove('sel')); ic.classList.add('sel'); };
+    onMenu(ic, (x, y) => { ic.onclick(); menu(x, y, [[L('restore'), () => restore(it.id)], '-', [L('delNow'), () => ask(L('delNow'), L('askDel', name), L('del'), () => delNow(it.id))]]); });
+    g.append(ic);
+  });
+}
+async function restore(id){
+  let r; try { r = await post(`api/results/${encodeURIComponent(id)}/restore`); } catch { return; }
+  TRASHED = r.trash || TRASHED; await reloadIndex(); drawTrash();
+}
+async function delNow(id){ try { const r = await post(`api/results/${encodeURIComponent(id)}/delete`); TRASHED = r.trash || TRASHED; } catch {} drawTrash(); }
+function emptyTrash(){ if (TRASHED.length) ask(L('emptyTrash'), L('askEmpty', TRASHED.length), L('del'), async () => { try { await post('api/trash/empty'); TRASHED = []; } catch {} drawTrash(); }); }
+function openTrash(){ closeMenu(); drawTrash(); $('trashWin').classList.add('on'); }
+function closeTrash(){ $('trashWin').classList.remove('on'); $('trash').classList.remove('sel'); }
+$('trashClose').onclick = closeTrash;
+$('trash').onclick = () => { if (Date.now() - pressed < 600) return; openTrash(); };
+onMenu($('trash'), (x, y) => { unselect($('trash')); $('trash').classList.add('sel'); menu(x, y, [[L('open'), openTrash], '-', [L('emptyTrash'), emptyTrash, !TRASHED.length]]); });
+$('trash').addEventListener('dragover', e => { if (e.dataTransfer.types.includes('text/relay')) { e.preventDefault(); $('trash').classList.add('drop'); } });
+$('trash').addEventListener('dragleave', () => $('trash').classList.remove('drop'));
+$('trash').addEventListener('drop', e => { e.preventDefault(); $('trash').classList.remove('drop'); const id = e.dataTransfer.getData('text/relay'); if (id) toTrash(id); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.ctx')) { closeMenu(); if (!e.target.closest('#desk .ic, #trash')) unselect(); } });
+window.addEventListener('blur', closeMenu); window.addEventListener('resize', closeMenu);
+async function reloadIndex(){
+  const x = await fetch('results/index.json', { cache: 'no-store' }).then(r => r.json()).catch(() => []);
+  RELAYS = (x || []).slice().sort((a, b) => (a.started || '').localeCompare(b.started || '')); drawDesk();
+}
+
+function toggleInfo(on){ $('info').classList.toggle('on', on); $('infoBtn').classList.toggle('on', on); }
+$('infoBtn').onclick = () => toggleInfo(!$('info').classList.contains('on'));
+$('infoClose').onclick = () => toggleInfo(false);
+
+function setLang(l){
+  LANG = l; try { localStorage.setItem('relay.lang', l) } catch {} document.documentElement.lang = l;
+  document.querySelectorAll('#lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
+  $('title').textContent = L('title'); $('infoBtn').textContent = L('info'); $('infoTitle').textContent = L('info');
+  $('infoBody').replaceChildren(...L('about').map(t => el('p', t)));
+  document.title = L('title');
+  drawDesk(); drawTrash(); drawBomb(); if (OPEN) openFolder(OPEN);
+}
+document.querySelectorAll('#lang button').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+// on my own Mac the server answers api/trash; the family's page (and a static copy) does not, and stays read-only
+Promise.all([
+  fetch('results/index.json', { cache: 'no-store' }).then(r => r.json()).catch(() => []),
+  fetch('api/trash', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
+]).then(([x, t]) => {
+  RELAYS = (x || []).slice().sort((a, b) => (a.started || '').localeCompare(b.started || ''));
+  if (Array.isArray(t)) { EDIT = true; TRASHED = t; document.documentElement.classList.add('edit');
+    if (liveNow()?.remote) $('relayWin').src = 'relay.html?embed=1&open=live';   // an online relay in progress: keep reading it, out of sight
+    if (new URLSearchParams(location.search).has('new')) setTimeout(openRelay, 0); }
+  setLang(LANG); route();
+});
+</script>
+</html>

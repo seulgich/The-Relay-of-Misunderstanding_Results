@@ -1,0 +1,161 @@
+[
+ {
+  "id": "R1796139797864",
+  "name": "",
+  "started": "2026-12-01T15:43:17.864Z",
+  "system": "ai",
+  "verb": "Written over",
+  "people": [
+   "Sister",
+   "Mom",
+   "Me"
+  ],
+  "drawings": 6,
+  "first": {
+   "kind": "sentence",
+   "round": 0,
+   "from": "photo",
+   "text": "Draw a large window frame.",
+   "text_ko": "큰 창틀을 그려 주세요.",
+   "verb": "Crossing boundaries",
+   "note": "",
+   "readings": [
+    {
+     "mode": "What and how",
+     "text": "Draw a large window frame."
+    },
+    {
+     "mode": "Verb · gpt-oss",
+     "text": "Crossing boundaries"
+    }
+   ]
+  },
+  "last": {
+   "kind": "sentence",
+   "round": 6,
+   "from": "drawing",
+   "text": "Draw a dog with triangular ears.",
+   "text_ko": "삼각형 귀를 가진 개를 그려 주세요.",
+   "verb": "Crossing boundaries",
+   "note": "",
+   "readings": [
+    {
+     "mode": "What and how",
+     "text": "Draw a dog with triangular ears."
+    },
+    {
+     "mode": "Verb · gpt-oss",
+     "text": "Crossing boundaries"
+    }
+   ]
+  },
+  "prev": "R1796106711704",
+  "hasNext": true
+ },
+ {
+  "id": "R1796106711704",
+  "name": "",
+  "started": "2026-12-01T06:31:51.704Z",
+  "system": "ai",
+  "verb": "Tilted",
+  "people": [
+   "Mom",
+   "J.",
+   "Sister",
+   "Me"
+  ],
+  "drawings": 4,
+  "first": {
+   "kind": "sentence",
+   "round": 0,
+   "from": "photo",
+   "text": "Draw a construction sign, big, left out, use dashed line.",
+   "text_ko": "보도에 큰 건설 표지, 왼쪽에 빗자루 선을 사용.",
+   "verb": "Tilted",
+   "note": "",
+   "readings": [
+    {
+     "mode": "What and how",
+     "text": "Draw a construction sign, big, left out, use dashed line."
+    },
+    {
+     "mode": "Verb",
+     "text": "Tilted"
+    }
+   ]
+  },
+  "last": {
+   "kind": "sentence",
+   "round": 4,
+   "from": "drawing",
+   "text": "Draw a question mark, large, at the top center.",
+   "text_ko": "그림을 큰 물음표로, 중앙에서 상단에 그려 주세요.",
+   "verb": "Written over",
+   "note": "",
+   "readings": [
+    {
+     "mode": "What and how",
+     "text": "Draw a question mark, large, at the top center."
+    },
+    {
+     "mode": "Verb",
+     "text": "Written over"
+    }
+   ]
+  },
+  "prev": null,
+  "hasNext": true
+ },
+ {
+  "id": "R1796103917205",
+  "name": "",
+  "started": "2026-12-01T05:45:17.205Z",
+  "system": "ai",
+  "verb": "Written over",
+  "people": [
+   "J.",
+   "Me"
+  ],
+  "drawings": 4,
+  "first": {
+   "kind": "sentence",
+   "round": 0,
+   "from": "photo",
+   "text": "Draw a tree in the center of the page.",
+   "text_ko": "화면 중앙에 나무를 그려 주세요.",
+   "verb": "Tilted",
+   "note": "",
+   "readings": [
+    {
+     "mode": "What and how",
+     "text": "Draw a tree in the center of the page."
+    },
+    {
+     "mode": "Verb",
+     "text": "Tilted"
+    }
+   ]
+  },
+  "last": {
+   "kind": "sentence",
+   "round": 4,
+   "from": "drawing",
+   "text": "Draw a heart in the center of the page.",
+   "text_ko": "서로를 사랑하는 마음을 페이지의 중앙에 그려 주세요.",
+   "verb": "Dented",
+   "note": "",
+   "readings": [
+    {
+     "mode": "What and how",
+     "text": "Draw a heart in the center of the page."
+    },
+    {
+     "mode": "Verb",
+     "text": "Dented"
+    }
+   ]
+  },
+  "prev": null,
+  "hasNext": false
+ }
+]
